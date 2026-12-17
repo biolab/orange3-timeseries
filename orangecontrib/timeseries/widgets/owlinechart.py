@@ -3,8 +3,8 @@ from collections import namedtuple
 
 import numpy as np
 from AnyQt.QtCore import Qt, pyqtSignal as Signal, QSize, QItemSelection, \
-    QItemSelectionModel, QItemSelectionRange, QPointF, QEvent
-from AnyQt.QtGui import QColor, QPalette, QPen, QPainter, QPicture
+    QItemSelectionModel, QItemSelectionRange, QPointF, QEvent, QTimer
+from AnyQt.QtGui import QColor, QPalette, QPen, QFontMetricsF
 from AnyQt.QtWidgets import QSizePolicy, QPushButton, QWidget, QVBoxLayout, \
     QComboBox, QCheckBox, QHBoxLayout, QLabel
 import pyqtgraph as pg
@@ -506,23 +506,23 @@ class LineChartGraph(pg.GraphicsLayoutWidget):
         self.__x_data = x_data.astype(int)
         self.__plot_items[index].add_data(self.__x_data, y_true, y_pred,
                                           y_pred_low, y_pred_high, name)
-        self.set_left_axis_width()
+        QTimer.singleShot(0, self.set_left_axis_width)
 
     def set_left_axis_width(self):
         widths = [30]
         for plot in self.__plot_items:
             ax: AxisItem = plot.getAxis("left")
+            if ax.height() == 0:
+                continue
 
-            picture = QPicture()
-            painter = QPainter(picture)
-            if ax.style["tickFont"]:
-                painter.setFont(ax.style["tickFont"])
-            specs = ax.generateDrawSpecs(painter)
-            painter.end()
+            font = ax.style["tickFont"] or ax.font()
+            metrics = QFontMetricsF(font)
 
-            if specs is not None and len(specs[-1]) > 0:
-                width = max([spec[0].width() for spec in specs[-1]]) + 5
-                widths.append(width)
+            spacing, values = ax.tickValues(*ax.range, ax.height())[0]
+            labels = ax.tickStrings(values, 1, spacing)
+
+            width = max(metrics.horizontalAdvance(s) for s in labels) + 15
+            widths.append(width)
 
         max_width = max(widths)
         for plot in self.__plot_items:
@@ -815,6 +815,8 @@ class OWLineChart(OWWidget):
 
     @staticmethod
     def __remove_duplicates(x: np.ndarray, y: np.ndarray):
+        if not x.size:
+            return x, y
         k = (max(x) - min(x)) / 2000
         _, indices, inverse, counts = np.unique(
             np.round(x / k),  # also remove highly granular data
@@ -824,7 +826,10 @@ class OWLineChart(OWWidget):
         if any(duplicated):
             for index in indices[duplicated]:
                 mask = inverse == index
-                y[mask] = np.nanmean(y[mask])  # aggregate duplicates
+                group_y = y[mask]
+                if group_y.size == 0:
+                    continue
+                y[mask] = np.nanmean(group_y)  # aggregate duplicates
             # retain only the first occurrence
             y = y[indices]
             x = x[indices]
@@ -851,7 +856,7 @@ class OWLineChart(OWWidget):
 
     def showEvent(self, event):
         super().showEvent(event)
-        self._graph.set_left_axis_width()
+        QTimer.singleShot(0, self._graph.set_left_axis_width)
 
 
 if __name__ == "__main__":
