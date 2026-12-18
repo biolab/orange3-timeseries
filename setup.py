@@ -62,13 +62,13 @@ if __name__ == '__main__':
                                          "datasets/*.csv"],
         },
         install_requires=[
-            'Orange3>=3.33.0',
-            'statsmodels>=0.13.0',
+            'Orange3>=3.37.0',
+            'statsmodels>=0.14.1',
             'python-dateutil',
-            'pandas',  # statsmodels requires this but doesn't have it in dependencies?
-            'pandas_datareader',
-            'numpy',
-            'scipy>=1.9.2',
+            'pandas>=2.1.4',  # statsmodels requires this but doesn't have it in dependencies?
+            'pandas_datareader>=0.11.0',
+            'numpy>=1.26.0',
+            'scipy>=1.11.2',
             'more-itertools',
             # required to get current timezone
             # adding it does not hurt, Pandas have it as a dependency
