@@ -472,7 +472,7 @@ def granger_causality(data, max_lag=10, alpha=.05, *, callback=None):
                 continue
             X = Table.from_table(Domain([], [], [col_attr, row_attr], data.domain), data).metas
             try:
-                tests = grangercausalitytests(X, max_lag, verbose=False)
+                tests = grangercausalitytests(X, max_lag)
                 lag, p_val = next(
                     (
                         (lag, tests[lag][0]["ssr_ftest"][1])
