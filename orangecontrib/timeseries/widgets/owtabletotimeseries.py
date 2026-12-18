@@ -319,7 +319,8 @@ class OWTableToTimeseries(widget.OWWidget):
                 have_date=self.use_date, have_time=self.use_time)
         except ValueError as exc:
             msg = str(exc)
-            if msg.startswith("year") and msg.endswith("out of range"):
+            if msg.startswith("year") and msg.endswith("out of range") \
+                or msg.startswith("year must be in 1..9999"):
                 self.Error.year_out_of_range(msg.capitalize())
                 return None
             else:
